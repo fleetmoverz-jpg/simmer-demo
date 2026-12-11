@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f7a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Simmer">
+<meta name="description" content="Simmer: an ADHD meal planner. Plan dinners in a minute and the grocery list builds itself.">
+<title>Simmer · ADHD Meal Planner</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f7a2b'/%3E%3Ctext x='256' y='330' font-size='260' text-anchor='middle' font-family='Arial' font-weight='700' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E">
+<style>/* Shared calm, low-stimulation base. Brand tokens are injected per product after this file. */
+:root {
+  --bg: #f6f7f4; --card: #ffffff; --ink: #1f2a26; --muted: #5d6b65; --line: #e3e7e2;
+  --brand: #2f6f5e; --brand-ink: #ffffff; --brand-soft: #e3efe9;
+  --amber: #a86a12; --amber-soft: #fbf0dc; --sky: #2d5f8a; --sky-soft: #e4eef7;
+  --shadow: 0 1px 2px rgba(31,42,38,.06), 0 4px 14px rgba(31,42,38,.06);
+  --r: 16px; --r-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+#app { overflow-wrap: break-word; }
+#app h1, #app h2, #app h3, #app .name, #app b { overflow-wrap: anywhere; }
+.row > * { min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.brandname { font-weight: 700; letter-spacing: .2px; display: flex; gap: 8px; align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); }
+.iconbtn { background: none; border: 0; padding: 8px; border-radius: 10px; color: var(--muted); }
+.card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; border: 1px solid var(--line); }
+.stack { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stack > * { min-width: 0; }
+.row { display: flex; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 12.5px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+
+/* hero number */
+.hero { text-align: center; padding: 26px 18px 20px; }
+.hero .label { font-size: 15px; color: var(--muted); }
+.hero .big { font-size: clamp(44px, 14vw, 64px); font-weight: 750; letter-spacing: -1px; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.hero .sub { font-size: 15px; color: var(--muted); }
+.hero.over .big { color: var(--amber); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 13px; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); }
+.pill.sky { background: var(--sky-soft); color: var(--sky); }
+
+.btn { border: 0; border-radius: 14px; padding: 14px 18px; font-weight: 650; background: var(--brand); color: var(--brand-ink); width: 100%; font-size: 17px; }
+.btn.secondary { background: var(--brand-soft); color: var(--brand); }
+.btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--line); }
+.btn.small { padding: 9px 12px; font-size: 15px; width: auto; border-radius: 11px; }
+.btn.danger { background: var(--amber-soft); color: var(--amber); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.list { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .name { font-weight: 600; overflow-wrap: anywhere; }
+.amt { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.check { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); flex: none; display: grid; place-items: center; color: var(--brand-ink); }
+.check.on { background: var(--brand); border-color: var(--brand); }
+.empty { text-align: center; padding: 18px 8px; color: var(--muted); }
+
+/* bottom nav */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 5; }
+.nav .in { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 560px; width: 100%; }
+.nav button { background: none; border: 0; padding: 10px 4px 12px; display: grid; justify-items: center; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.nav button[aria-current="page"] { color: var(--brand); font-weight: 700; }
+.nav svg { width: 24px; height: 24px; }
+
+/* sheet (modal) */
+.scrim { position: fixed; inset: 0; background: rgba(10,16,14,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; overflow: auto; animation: up .18s ease-out; }
+@media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 22px; } }
+@keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -6px auto 12px; }
+
+/* keypad */
+.display { font-size: 44px; font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; padding: 6px 0 2px; min-height: 60px; }
+.quick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.quick button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 14px; font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keys button { border: 0; background: var(--bg); border-radius: 14px; padding: 14px 0; font-size: 22px; font-weight: 600; }
+
+/* forms */
+label.field { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+label.field .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+input[type=text], input[type=number], input[type=date], select {
+  width: 100%; padding: 12px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+input:focus, select:focus { border-color: var(--brand); outline: none; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: none; padding: 9px 6px; border-radius: 9px; font-weight: 600; font-size: 14.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 12px; font-size: 14.5px; }
+.chips button.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 650; }
+
+/* goals */
+.bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+
+.banner { border-radius: var(--r-sm); padding: 12px 14px; background: var(--sky-soft); color: var(--sky); font-size: 14.5px; }
+.banner.amber { background: var(--amber-soft); color: var(--amber); }
+.banner b { color: inherit; }
+.toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px; z-index: 30; max-width: 90vw; }
+.steps { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.steps i { width: 26px; height: 5px; border-radius: 3px; background: var(--line); }
+.steps i.on { background: var(--brand); }
+.howto p { margin: 0 0 10px; }
+.mathline { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.mathline:first-child { border-top: 0; }
+.mathline.total { font-weight: 750; border-top: 1.5px solid var(--line); }
+.demo-flag { text-align: center; font-size: 13px; padding: 6px; background: var(--sky-soft); color: var(--sky); }
+.hide { display: none !important; }
+
+/* ---------- kit additions ---------- */
+.wrap.stack { padding-top: 4px; }
+.focus { text-align: center; padding: 28px 20px 22px; }
+.focus .kicker { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
+.focus .title { font-size: clamp(26px, 7vw, 34px); font-weight: 750; line-height: 1.15; margin: 10px 0 8px; overflow-wrap: anywhere; }
+.focus .emoji { font-size: 64px; line-height: 1; margin: 6px 0; }
+.ring { display: block; margin: 8px auto; }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .bg { stroke: var(--line); }
+.ring .fg { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
+.ring text { fill: var(--ink); font: 700 26px var(--font); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.tabs button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.addrow { display: flex; gap: 8px; }
+.addrow input { flex: 1; min-width: 0; }
+.addrow .btn { width: auto; flex: none; padding: 12px 16px; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; display: inline-block; }
+.kebab { background: none; border: 0; color: var(--muted); padding: 8px; border-radius: 10px; min-width: 40px; min-height: 40px; }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pick button { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; min-height: 44px; }
+.pick button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+.celebrate { text-align: center; padding: 30px 18px; }
+.celebrate .big { font-size: 56px; }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font: inherit; font-size: 17px; color: inherit; resize: vertical; min-height: 90px; }
+textarea:focus { border-color: var(--brand); outline: none; }
+input[type=time], input[type=search] { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+.checkrow { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.checkrow input { width: 22px; height: 22px; accent-color: var(--brand); }
+.item button.check { min-width: 30px; }
+.nav .in.n3 { grid-template-columns: repeat(3, 1fr); }
+.nav .in.n5 { grid-template-columns: repeat(5, 1fr); }
+.done-name { text-decoration: line-through; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.badge.brand { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.badge.sky { background: var(--sky-soft); color: var(--sky); border-color: transparent; }
+@media print { .nav, .top, .demo-flag, .noprint { display: none !important; } body { padding: 0; background: #fff; } .card { box-shadow: none; } }
+
+:root { --brand: #4f7a2b; --brand-soft: #e7f0dc; --brand-ink: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #a3d07a; --brand-soft: #24321a; --brand-ink: #111a0a; } }
+:root[data-theme="dark"] { --brand: #a3d07a; --brand-soft: #24321a; --brand-ink: #111a0a; }
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;font-family:sans-serif">Loading Simmer… If this stays, please turn on JavaScript.</p></div>
+<script>window.KIT_DEMO=true;</script>
+<script>/* Kit: shared app shell for the ADHD app range. Plain JS, no libraries, no network.
+   Data lives in this browser (localStorage). Each product calls Kit.start({...}). */
+(function () {
+  'use strict';
+  const K = {};
+  const DEMO = !!window.KIT_DEMO;
+  K.DEMO = DEMO;
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  K.$ = $; K.$$ = $$;
+
+  // ---------- dates (local, ISO yyyy-mm-dd) ----------
+  const pad = n => String(n).padStart(2, '0');
+  K.toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  K.parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  K.now = () => (window.__kitNow ? window.__kitNow() : Date.now());
+  K.today = () => K.toISO(new Date(K.now()));
+  K.addDays = (iso, n) => { const d = K.parseISO(iso); d.setDate(d.getDate() + n); return K.toISO(d); };
+  K.daysBetween = (a, b) => Math.round((K.parseISO(b) - K.parseISO(a)) / 864e5);
+  K.addMonths = (iso, n, wantDay) => {
+    const d = K.parseISO(iso); const day = wantDay || d.getDate();
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, last)); return K.toISO(t);
+  };
+  K.weekday = iso => K.parseISO(iso).toLocaleDateString(undefined, { weekday: 'short' });
+  K.niceDate = iso => {
+    if (!iso) return '';
+    const diff = K.daysBetween(K.today(), iso);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    return K.parseISO(iso).toLocaleDateString(undefined, { weekday: diff > 0 && diff < 7 ? 'short' : undefined, month: 'short', day: 'numeric' });
+  };
+  K.startOfWeek = (iso, monday) => { const d = K.parseISO(iso); const wd = d.getDay(); const back = monday === false ? wd : (wd + 6) % 7; return K.addDays(iso, -back); };
+  K.hour = () => new Date(K.now()).getHours();
+
+  // ---------- small helpers ----------
+  K.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  K.uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  K.plural = (n, w, many) => n + ' ' + (n === 1 ? w : (many || w + 's'));
+  K.clone = o => JSON.parse(JSON.stringify(o));
+  K.round2 = x => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  K.fmtMin = m => { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
+  K.fmtClock = sec => { sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + pad(s); };
+  let toastTimer;
+  K.toast = msg => {
+    let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2600);
+  };
+  K.download = (name, text, type) => {
+    const blob = new Blob([text], { type: type || 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  K.csv = rows => rows.map(r => r.map(v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  K.chime = () => {
+    try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(); const o = c.createOscillator(); const g = c.createGain();
+      o.type = 'sine'; o.frequency.value = 660; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.9);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  };
+  K.ring = (frac, label, size) => {
+    size = size || 180; const r = size / 2 - 12; const c = 2 * Math.PI * r; frac = Math.max(0, Math.min(1, frac));
+    return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${K.esc(label)}"><circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">${K.esc(label)}</text></svg>`;
+  };
+  K.bar = frac => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.max(0, Math.min(1, frac)) * 100)}"><i style="width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%"></i></div>`;
+  // Calendar file (.ics) so reminders reach the phone's own calendar app.
+  K.ics = (events, calName) => {
+    const d = iso => iso.replace(/-/g, '');
+    const fold = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ADHD Kit//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + fold(calName || 'Reminders')];
+    const stamp = new Date(K.now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    events.forEach(e => {
+      lines.push('BEGIN:VEVENT', 'UID:' + e.uid + '@adhdkit', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(e.date), 'DTEND;VALUE=DATE:' + d(K.addDays(e.date, 1)), 'SUMMARY:' + fold(e.title));
+      if (e.rrule) lines.push('RRULE:' + e.rrule);
+      if (e.note) lines.push('DESCRIPTION:' + fold(e.note));
+      const al = e.alarmDays == null ? 0 : e.alarmDays;
+      // All-day events start at midnight: PT9H = 9 AM that day; -PT{24n-9}H = 9 AM n days before.
+      const trig = al > 0 ? '-PT' + (al * 24 - 9) + 'H' : 'PT9H';
+      // alarmMins: alarms at clock times (minutes after midnight) on the day, e.g. daily dose times.
+      (e.alarmMins && e.alarmMins.length ? e.alarmMins.map(m => 'PT' + Math.floor(m / 60) + 'H' + (m % 60) + 'M') : [trig]).forEach(tr => lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + fold(e.title), 'TRIGGER:' + tr, 'END:VALARM'));
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  };
+
+  // ---------- sheets (modals) ----------
+  let sheetEl = null, lastFocus = null;
+  K.sheet = (html, onMount) => {
+    K.closeSheet(true);
+    lastFocus = document.activeElement;
+    const scrim = document.createElement('div'); scrim.className = 'scrim';
+    scrim.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
+    scrim.addEventListener('click', e => { if (e.target === scrim) K.closeSheet(); else if (e.target.closest('[data-x]')) K.closeSheet(); });
+    document.body.appendChild(scrim); sheetEl = scrim;
+    const sh = scrim.querySelector('.sheet');
+    if (onMount) onMount(sh);
+    const first = sh.querySelector('[autofocus], input:not([type=file]):not([type=checkbox]), select, textarea');
+    if (first) setTimeout(() => { try { if (!sh.contains(document.activeElement)) first.focus(); } catch (e) {} }, 30);
+    return sh;
+  };
+  K.closeSheet = silent => {
+    if (sheetEl) { const s = sheetEl; sheetEl = null; if (s._onClose) try { s._onClose(); } catch (e) {} s.remove(); if (!silent && lastFocus) try { lastFocus.focus(); } catch (e) {} }
+  };
+  K.sheetOpen = () => !!sheetEl;
+  K.onSheetClose = fn => { if (sheetEl) sheetEl._onClose = fn; };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEl) K.closeSheet(); });
+
+  K.confirm = (title, text, ok, danger) => new Promise(res => {
+    let done = false;
+    K.sheet(`<h2>${K.esc(title)}</h2>${text ? `<p class="muted">${text}</p>` : ''}<div class="btns" style="margin-top:14px"><button class="btn ghost" type="button" data-no>Cancel</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-yes>${K.esc(ok || 'OK')}</button></div>`, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(false); } });
+      sh.addEventListener('click', e => {
+        if (e.target.closest('[data-yes]')) { done = true; K.closeSheet(); res(true); }
+        if (e.target.closest('[data-no]')) { done = true; K.closeSheet(); res(false); }
+      });
+    });
+  });
+
+  // Generic form sheet. fields: [{id,label,type:text|number|date|time|select|textarea|seg|chips|check|emoji,value,options:[[v,label]],hint,required,min,max,step,placeholder}]
+  K.form = (opts) => new Promise(res => {
+    const f = opts.fields.filter(Boolean);
+    const val = {}; f.forEach(x => { val[x.id] = x.value == null ? (x.type === 'chips' ? [] : x.type === 'check' ? false : '') : x.value; });
+    const fieldHtml = x => {
+      const lab = `${K.esc(x.label)}${x.hint ? ` <span class="hint">${K.esc(x.hint)}</span>` : ''}`;
+      const id = 'f_' + x.id;
+      if (x.type === 'seg') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="seg" role="group" data-seg="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" aria-pressed="${String(val[x.id]) === String(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'chips') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-chips="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" class="${val[x.id].includes(v) ? 'on' : ''}" aria-pressed="${val[x.id].includes(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'emoji') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-emoji="${x.id}">${x.options.map(e => `<button type="button" data-v="${K.esc(e)}" class="${val[x.id] === e ? 'on' : ''}" aria-pressed="${val[x.id] === e}" style="font-size:22px;padding:4px 10px">${e}</button>`).join('')}</div></div>`;
+      if (x.type === 'check') return `<label class="checkrow"><input type="checkbox" id="${id}" ${val[x.id] ? 'checked' : ''}> ${lab}</label>`;
+      if (x.type === 'select') return `<label class="field">${lab}<select id="${id}">${x.options.map(([v, l]) => `<option value="${K.esc(v)}" ${String(val[x.id]) === String(v) ? 'selected' : ''}>${K.esc(l)}</option>`).join('')}</select></label>`;
+      if (x.type === 'textarea') return `<label class="field">${lab}<textarea id="${id}" maxlength="${x.max || 2000}" placeholder="${K.esc(x.placeholder || '')}">${K.esc(val[x.id])}</textarea></label>`;
+      const t = x.type || 'text';
+      const extra = t === 'number' ? ` inputmode="decimal" step="${x.step || 'any'}" ${x.min != null ? `min="${x.min}"` : ''} ${x.max != null ? `max="${x.max}"` : ''}` : (t === 'text' ? ` maxlength="${x.max || 80}"` : '');
+      return `<label class="field">${lab}<input type="${t}" id="${id}" value="${K.esc(val[x.id])}" placeholder="${K.esc(x.placeholder || '')}"${extra}></label>`;
+    };
+    let done = false;
+    const html = `<h2>${K.esc(opts.title)}</h2>${opts.sub ? `<p class="muted small" style="margin:6px 0 0">${opts.sub}</p>` : ''}
+      <form class="stack" style="margin-top:14px" novalidate>${f.map(fieldHtml).join('')}
+      <p class="small" data-err style="color:var(--amber);margin:0;min-height:0"></p>
+      ${opts.extraHtml || ''}
+      <div class="btns">${opts.del ? `<button class="btn danger" type="button" data-del>${K.esc(opts.delLabel || 'Delete')}</button>` : `<button class="btn ghost" type="button" data-cancel>Cancel</button>`}<button class="btn" type="submit" data-ok>${K.esc(opts.ok || 'Save')}</button></div>
+      ${opts.del ? `<button class="btn ghost" type="button" data-cancel style="margin-top:2px">Cancel</button>` : ''}</form>`;
+    K.sheet(html, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(null); } });
+      sh.addEventListener('click', e => {
+        const s = e.target.closest('[data-seg] button'); if (s) { const id = s.parentNode.dataset.seg; val[id] = s.dataset.v; $$('button', s.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b === s))); if (opts.onChange) opts.onChange(id, val[id], sh); }
+        const c = e.target.closest('[data-chips] button'); if (c) { const id = c.parentNode.dataset.chips; const v = c.dataset.v; const arr = val[id]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); c.classList.toggle('on', i < 0); c.setAttribute('aria-pressed', String(i < 0)); }
+        const em = e.target.closest('[data-emoji] button'); if (em) { const id = em.parentNode.dataset.emoji; val[id] = em.dataset.v; $$('button', em.parentNode).forEach(b => { b.classList.toggle('on', b === em); b.setAttribute('aria-pressed', String(b === em)); }); }
+        if (e.target.closest('[data-cancel]')) { K.closeSheet(); }
+        if (e.target.closest('[data-del]')) { done = true; K.closeSheet(); res({ __delete: true }); }
+      });
+      if (opts.onMount) opts.onMount(sh, val);
+      $('form', sh).addEventListener('submit', e => {
+        e.preventDefault();
+        const out = {};
+        for (const x of f) {
+          const el = $('#f_' + x.id, sh);
+          let v = val[x.id];
+          if (el) v = x.type === 'check' ? el.checked : el.value;
+          if (x.type === 'number') v = v === '' ? '' : Number(v);
+          if (typeof v === 'string') v = v.trim();
+          if (x.required && (v === '' || v == null || (Array.isArray(v) && !v.length) || (x.type === 'number' && !(v > 0) && !x.allowZero))) {
+            $('[data-err]', sh).textContent = (x.reqMsg || ('Please fill in: ' + x.label)); if (el) el.focus(); return;
+          }
+          if (x.type === 'number' && v !== '') {
+            const bad = !isFinite(v) ? 'Please type a number for: ' + x.label
+              : (x.max != null && v > x.max) ? x.label + ': please use a number up to ' + x.max + '.'
+              : (x.min != null && v < x.min && !(x.allowZero && v === 0)) ? x.label + ': please use a number of at least ' + x.min + '.' : '';
+            if (bad) { $('[data-err]', sh).textContent = bad; if (el) el.focus(); return; }
+          }
+          out[x.id] = v;
+        }
+        if (opts.validate) { const msg = opts.validate(out); if (msg) { $('[data-err]', sh).textContent = msg; return; } }
+        done = true; K.closeSheet(); res(out);
+      });
+    });
+  });
+
+  // Real-time countdown that survives the phone sleeping (based on clock, not ticks).
+  K.countdown = (seconds, onTick, onDone) => {
+    const end = Date.now() + seconds * 1000; let id = null, stopped = false;
+    const tick = () => { if (stopped) return; const left = (end - Date.now()) / 1000; if (left <= 0) { clearInterval(id); stopped = true; onTick(0); if (onDone) onDone(); } else onTick(left); };
+    id = setInterval(tick, 250); tick();
+    return { stop() { stopped = true; clearInterval(id); }, end };
+  };
+
+  // ---------- app shell ----------
+  let cfg = null, root = null;
+  K.state = null;
+  K.storageKey = '';
+  function load() { try { const raw = localStorage.getItem(K.storageKey); if (raw) return JSON.parse(raw); } catch (e) {} return null; }
+  K.save = () => {
+    try { localStorage.setItem(K.storageKey, JSON.stringify(K.state)); }
+    catch (e) { K.toast('Could not save on this device. Download a backup in Settings.'); }
+  };
+  K.set = next => { K.state = next; K.save(); K.render(); };
+  K.update = fn => { const s = K.clone(K.state); const r = fn(s); K.set(r && typeof r === 'object' && !Array.isArray(r) ? r : s); };
+  K.go = view => { K.update(s => { s.view = view; }); window.scrollTo(0, 0); };
+  K.demoGate = (count, max, what) => {
+    if (!DEMO || count < max) return false;
+    K.sheet(`<h2>That's the demo limit</h2><p class="muted">The free demo lets you add up to ${max} ${K.esc(what)}, enough to see how it feels day to day. The full app has no limits.</p><button class="btn" data-x>OK</button>`);
+    return true;
+  };
+
+  function applyTheme() { const t = K.state && K.state.theme; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+
+  K.settingsCard = (extra) => `
+    <div class="card stack">
+      <h3>Settings</h3>
+      ${extra || ''}
+      <label class="field">Look<select data-change="kit-theme"><option value="">Match my device</option><option value="light" ${K.state.theme === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${K.state.theme === 'dark' ? 'selected' : ''}>Dark</option></select></label>
+    </div>
+    <div class="card stack">
+      <h3>Your data</h3>
+      <p class="small muted" style="margin:0">Everything lives only on this device, in this browser. Nothing is sent anywhere. Download a backup now and then, and use it to move to a new phone or computer.</p>
+      <div class="btns"><button class="btn secondary" type="button" data-act="kit-backup">Download backup</button><label class="btn secondary" style="text-align:center">Restore backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label></div>
+      ${K.state.lastBackup ? `<p class="tiny muted" style="margin:0">Last backup: ${K.esc(K.niceDate(K.state.lastBackup))}</p>` : ''}
+      ${cfg.csv ? `<button class="btn ghost" type="button" data-act="kit-csv">Export to spreadsheet (CSV)</button>` : ''}
+      <button class="btn ghost" type="button" data-act="kit-reset" data-qa-skip>Start over (erase everything)</button>
+    </div>
+    <p class="tiny muted" style="text-align:center">${K.esc(cfg.name)}${DEMO ? ' demo' : ''} · works offline · no account · no tracking</p>`;
+
+  K.exampleBanner = () => K.state.example ? `<div class="banner">You're looking at example data. <button class="btn small secondary" type="button" data-act="kit-clear-example" style="margin-top:8px">Clear examples and start my own</button></div>` : '';
+
+  function welcome() {
+    const w = cfg.welcome;
+    return `<div class="card stack" style="margin-top:10px;text-align:center;padding:28px 20px">
+      <div style="font-size:52px;line-height:1">${w.emoji || ''}</div>
+      <h1 style="font-size:28px">${K.esc(w.title)}</h1>
+      <p class="muted" style="margin:0">${w.text}</p>
+      ${(w.points || []).length ? `<div style="text-align:left;display:grid;gap:8px;margin:6px 0">${w.points.map(p => `<div class="row" style="align-items:flex-start"><span class="pill" style="flex:none">✓</span><span>${p}</span></div>`).join('')}</div>` : ''}
+      <button class="btn" type="button" data-act="kit-start">${K.esc(w.start || 'Start')}</button>
+      <button class="btn ghost" type="button" data-act="kit-example">Try it with example data first</button>
+      <p class="tiny muted" style="margin:0">No account. Works offline. Your data stays on this device.</p>
+      <label class="small" style="color:var(--brand);font-weight:600;cursor:pointer;padding:10px;min-height:40px">Moving from another device? Restore a backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label>
+    </div>`;
+  }
+
+  K.render = () => {
+    applyTheme();
+    const s = K.state;
+    const flag = DEMO ? `<div class="demo-flag">Free demo · ${K.esc(cfg.demoNote || 'the full app has no limits')}</div>` : '';
+    if (!s || !s.started) { root.innerHTML = flag + `<div class="wrap stack">${welcome()}</div>`; return; }
+    const views = cfg.views; const vk = views[s.view] ? s.view : Object.keys(views)[0];
+    const v = views[vk];
+    const navKeys = Object.keys(views).filter(k => !views[k].hidden);
+    root.innerHTML = flag + `
+      <div class="wrap stack">
+        <div class="top"><div class="brandname"><span class="dot"></span>${K.esc(cfg.name)}</div>${cfg.topRight ? cfg.topRight() : ''}</div>
+        ${K.exampleBanner()}${backupNudge(s)}
+        ${v.render()}
+      </div>
+      <nav class="nav" aria-label="Main"><div class="in n${navKeys.length}">${navKeys.map(k => `<button type="button" data-nav="${k}" ${k === vk ? 'aria-current="page"' : ''}>${views[k].icon || ''}<span>${K.esc(views[k].label)}</span></button>`).join('')}</div></nav>`;
+    if (v.after) v.after(root);
+    if (cfg.afterRender) cfg.afterRender(root);
+  };
+
+  // Gentle reminder to download a backup every two weeks, so a cleared browser never loses someone's data.
+  function backupNudge(s) {
+    if (DEMO || s.example || !s.firstUse) return '';
+    const from = s.lastBackup || s.firstUse, snooze = s.backupSnooze || '';
+    if (K.addDays(from, 14) > K.today() || snooze > K.today()) return '';
+    return `<div class="card stack kit-nudge" style="background:var(--brand-soft);border:0"><div class="small"><b>💾 Keep your data safe.</b> Your data lives only in this browser. Download a backup now and then, so you never lose it.</div><div class="btns"><button class="btn small" type="button" data-act="kit-backup">Download backup</button><button class="btn small ghost" type="button" data-act="kit-nudge-later">Remind me later</button></div></div>`;
+  }
+  function backupData() { const s = K.clone(K.state); delete s.lastBackup; return s; }
+
+  document.addEventListener('click', async e => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav && root.contains(nav)) { K.go(nav.dataset.nav); return; }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'kit-start') {
+      const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); K.set(s);
+      if (cfg.onStart) cfg.onStart(); return;
+    }
+    if (act === 'kit-example') { const s = cfg.example(); s.started = true; s.example = true; s.v = cfg.version || 1; K.set(s); return; }
+    if (act === 'kit-clear-example') {
+      if (await K.confirm('Clear the examples?', 'This removes the example data so you can add your own.', 'Clear examples')) {
+        const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); s.theme = K.state.theme; K.set(s); if (cfg.onStart) cfg.onStart();
+      }
+      return;
+    }
+    if (act === 'kit-nudge-later') { K.update(st => { st.backupSnooze = K.addDays(K.today(), 7); }); return; }
+    if (act === 'kit-backup') {
+      K.state.lastBackup = K.today(); K.save();
+      K.download(cfg.id + '-backup-' + K.today() + '.json', JSON.stringify({ app: cfg.id, saved: new Date(K.now()).toISOString(), data: backupData() }, null, 1), 'application/json');
+      K.toast('Backup downloaded. Keep it somewhere safe.'); K.render(); return;
+    }
+    if (act === 'kit-csv' && cfg.csv) { K.download(cfg.id + '-' + K.today() + '.csv', K.csv(cfg.csv(K.state)), 'text/csv'); K.toast('Spreadsheet file downloaded.'); return; }
+    if (act === 'kit-reset') {
+      if (await K.confirm('Erase everything?', 'This deletes all your data from this device. Download a backup first if you might want it later.', 'Erase everything', true)) {
+        try { localStorage.removeItem(K.storageKey); } catch (err) {} K.state = null; K.render();
+      }
+      return;
+    }
+    if (cfg.actions && cfg.actions[act]) {
+      try { await cfg.actions[act](el.dataset, el, e); } catch (err) { console.error(err); K.toast('Something went wrong. Please try again.'); }
+    }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.id === 'kit-restore' && el.files && el.files[0]) {
+      const r = new FileReader();
+      r.onload = () => {
+        try { const d = JSON.parse(r.result); if (!d || d.app !== cfg.id || !d.data || !d.data.started) throw 0;
+          const data = cfg.migrate ? cfg.migrate(d.data) : d.data; data.view = Object.keys(cfg.views)[0]; data.lastBackup = K.today(); if (!data.firstUse && !data.example) data.firstUse = K.today(); K.set(data); K.toast('Backup restored.'); }
+        catch (err) { K.toast("That file isn't a " + cfg.name + ' backup.'); }
+      };
+      r.readAsText(el.files[0]); el.value = ''; return;
+    }
+    const ch = el.closest && el.closest('[data-change]'); if (!ch) return;
+    if (ch.dataset.change === 'kit-theme') { K.update(s => { s.theme = el.value || undefined; }); return; }
+    if (cfg.changes && cfg.changes[ch.dataset.change]) cfg.changes[ch.dataset.change](el, ch.dataset);
+  });
+
+  K.start = (c) => {
+    cfg = c; root = $('#app');
+    K.storageKey = c.id + (DEMO ? '.demo' : '') + '.v1';
+    K.state = load();
+    if (K.state && c.migrate) K.state = c.migrate(K.state);
+    if (DEMO && !K.state) { const s = c.example(); s.started = true; s.example = true; s.v = c.version || 1; K.state = s; K.save(); }
+    if (K.state && K.state.started && !K.state.example && !K.state.firstUse) { K.state.firstUse = K.today(); K.save(); }
+    if (c.onLoad && K.state) c.onLoad();
+    K.render();
+    try { if (!DEMO && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO && window.KIT_SW) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && K.state && c.onLoad) { c.onLoad(); K.render(); } });
+  };
+  K.cfg = () => cfg;
+  window.Kit = K;
+  window.__kit = K;
+})();
+
+/* Simmer logic: pure functions. Browser: window.SimmerLogic. Node: module.exports. */
+(function (root) {
+  'use strict';
+  const pad = n => String(n).padStart(2, '0');
+  const toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+  const AISLES = ['Fruit & veg', 'Meat & fish', 'Dairy & eggs', 'Bread & bakery', 'Pantry', 'Frozen', 'Other'];
+  const AISLE_WORDS = [
+    ['Fruit & veg', 'onion garlic potato carrot pepper tomato lettuce spinach broccoli cucumber lemon lime apple banana avocado mushroom courgette zucchini ginger herb basil coriander cilantro parsley salad celery corn peas sweet potato cabbage kale berries veg'],
+    ['Meat & fish', 'chicken beef mince ground pork bacon sausage ham turkey salmon fish tuna prawn shrimp lamb steak'],
+    ['Dairy & eggs', 'milk cheese butter yogurt yoghurt cream egg eggs feta mozzarella parmesan cheddar halloumi'],
+    ['Bread & bakery', 'bread wrap wraps tortilla tortillas pitta pita bun buns roll rolls naan bagel'],
+    ['Frozen', 'frozen ice'],
+    ['Pantry', 'pasta rice noodle noodles oil salt pepper flour sugar sauce stock beans lentils chickpeas oats cereal spice paprika cumin curry soy honey vinegar tin tinned can canned jar pesto peanut mayo ketchup mustard coconut taco seasoning'],
+  ];
+  function guessAisle(name) {
+    const n = ' ' + String(name).toLowerCase() + ' ';
+    if (/\bfrozen\b/.test(n)) return 'Frozen';
+    // Jars, tins and packets first, so "chopped tomatoes" or "curry sauce" go to Pantry, not Fruit & veg.
+    if (/\b(chopped tomatoes|sweetcorn|beans|coconut milk|soup|sauce|dressing|croutons|salsa|pesto|seasoning|stock|couscous|spaghetti)\b/.test(n)) return 'Pantry';
+    for (const [aisle, words] of AISLE_WORDS) if (words.split(' ').some(w => new RegExp('\\b' + w + '(e?s)?\\b').test(n))) return aisle;
+    return 'Other';
+  }
+  const UNITS = ['g', 'kg', 'ml', 'l', 'tbsp', 'tsp', 'cup', 'cups', 'tin', 'tins', 'can', 'cans', 'pack', 'packs', 'jar', 'jars', 'bag', 'bags', 'bunch', 'bunches', 'clove', 'cloves', 'slice', 'slices', 'pinch', 'pinches', 'handful', 'lb', 'oz'];
+  // "400 g pasta", "2 onions", "1/2 cup milk", "salt"
+  function parseIngredient(line) {
+    let s = String(line || '').trim().replace(/\s+/g, ' '); if (!s) return null;
+    let qty = null; const m = s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)\s*(.*)$/);
+    if (m) { const q = m[1].replace(',', '.'); qty = q.includes('/') ? q.split(' ').reduce((a, part) => { if (part.includes('/')) { const [x, y] = part.split('/').map(Number); return a + x / y; } return a + Number(part); }, 0) : Number(q); s = m[2]; }
+    let unit = ''; const u = s.match(/^([a-zA-Z]+)\.?\s+(.+)$/);
+    if (u && UNITS.includes(u[1].toLowerCase())) { unit = u[1].toLowerCase().replace(/s$/, '') === 'clove' ? 'clove' : u[1].toLowerCase(); s = u[2]; }
+    if (/(ch|sh)es$/.test(unit)) unit = unit.slice(0, -2); else if (unit.endsWith('s') && unit.length > 3) unit = unit.slice(0, -1);
+    s = s.replace(/^of\s+/i, '');
+    return { qty: qty == null ? null : Math.round(qty * 100) / 100, unit, name: s, aisle: guessAisle(s) };
+  }
+  const fmtQty = q => q == null ? '' : (Math.round(q * 100) / 100).toString();
+  const COUNTED = ['tin', 'can', 'pack', 'jar', 'bag', 'clove', 'slice', 'cup', 'handful', 'bunch', 'pinch'];
+  const unitText = i => (i.unit && i.qty > 1 && COUNTED.includes(i.unit)) ? i.unit + (/(ch|sh)$/.test(i.unit) ? 'es' : 's') : i.unit;
+  const ingText = i => [fmtQty(i.qty), unitText(i), i.name].filter(Boolean).join(' ');
+  const keyOf = name => String(name).toLowerCase().trim().replace(/(es|s)$/, '');
+  // Build the grocery list for a date range from the plan. Same item + same unit are added up.
+  function buildGrocery(state, from, to) {
+    const map = new Map(); const pantry = new Set((state.pantry || []).map(keyOf));
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      const id = (state.plan || {})[d]; const meal = id && (state.meals || []).find(m => m.id === id); if (!meal) continue;
+      (meal.ingredients || []).forEach(ing => {
+        const k = keyOf(ing.name) + '|' + (ing.unit || '');
+        if (pantry.has(keyOf(ing.name))) return;
+        const cur = map.get(k);
+        if (cur) { cur.qty = cur.qty != null && ing.qty != null ? Math.round((cur.qty + ing.qty) * 100) / 100 : (cur.qty != null ? cur.qty : ing.qty); if (!cur.meals.includes(meal.name)) cur.meals.push(meal.name); }
+        else map.set(k, { key: k, name: ing.name, qty: ing.qty, unit: ing.unit || '', aisle: ing.aisle || guessAisle(ing.name), meals: [meal.name] });
+      });
+    }
+    (state.extras || []).forEach(x => { const k = 'x|' + x.id; map.set(k, { key: k, name: x.name, qty: null, unit: '', aisle: x.aisle || guessAisle(x.name), meals: [], extra: true, id: x.id }); });
+    const items = Array.from(map.values());
+    const groups = AISLES.map(a => ({ aisle: a, items: items.filter(i => i.aisle === a).sort((x, y) => x.name.localeCompare(y.name)) })).filter(g => g.items.length);
+    return { groups, count: items.length };
+  }
+  // Fill empty days. Favourites more likely, no repeats within 7 days, quick meals Mon-Thu.
+  function fillWeek(state, days, rnd) {
+    rnd = rnd || Math.random;
+    const plan = Object.assign({}, state.plan || {}); const meals = (state.meals || []).filter(m => !m.special);
+    if (!meals.length) return { plan, filled: 0 };
+    let filled = 0;
+    days.forEach(d => {
+      if (plan[d]) return;
+      const recent = new Set(); for (let i = -6; i <= 6; i++) { const x = plan[addDays(d, i)]; if (x) recent.add(x); }
+      const wd = parseISO(d).getDay(); const busy = wd >= 1 && wd <= 4;
+      let pool = meals.filter(m => !recent.has(m.id)); if (!pool.length) pool = meals;
+      const weight = m => (m.fav ? 3 : 1) * (busy && (m.tags || []).includes('quick') ? 2 : 1);
+      const total = pool.reduce((a, m) => a + weight(m), 0); let r = rnd() * total; let pick = pool[0];
+      for (const m of pool) { r -= weight(m); if (r <= 0) { pick = m; break; } }
+      plan[d] = pick.id; filled++;
+    });
+    return { plan, filled };
+  }
+  const weekDays = (start) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const tidyPlan = (state, today) => { const p = {}; Object.entries(state.plan || {}).forEach(([d, v]) => { if (d >= addDays(today, -14)) p[d] = v; }); return Object.assign({}, state, { plan: p }); };
+
+  // Starter meals: simple, few ingredients, mostly under 30 minutes.
+  const L = s => s.split(';').map(x => parseIngredient(x)).filter(Boolean);
+  const STARTERS = [
+    ['Pasta with pesto and peas', '🍝', ['quick', 'veggie'], '300 g pasta; 1 jar pesto; 200 g frozen peas; 50 g parmesan', 'Boil pasta. Add peas for the last 3 minutes. Drain, stir in pesto, top with cheese.'],
+    ['Chicken fajita wraps', '🌯', ['quick'], '500 g chicken breast; 2 peppers; 1 onion; 8 tortillas; 1 pack fajita seasoning; 150 g sour cream', 'Slice everything. Fry chicken 6 min, add veg and seasoning 5 min. Wrap with sour cream.'],
+    ['Egg fried rice', '🍳', ['quick', 'veggie', 'cheap'], '250 g rice; 4 eggs; 200 g frozen mixed veg; 3 tbsp soy sauce; 2 spring onion', 'Use cooked or microwave rice. Scramble eggs, add veg, then rice and soy. 8 minutes.'],
+    ['Baked potatoes with beans and cheese', '🥔', ['easy', 'veggie', 'cheap'], '4 potatoes; 2 tins baked beans; 150 g cheddar', 'Microwave potatoes 10 min (or oven 1 hr). Heat beans, top with cheese.'],
+    ['Tacos night', '🌮', ['quick'], '500 g beef mince; 1 pack taco seasoning; 8 taco shells; 1 lettuce; 2 tomato; 150 g cheddar', 'Brown mince 8 min, add seasoning. Chop salad. Everyone builds their own.'],
+    ['Sheet pan sausages and veg', '🌭', ['easy'], '8 sausages; 4 potatoes; 2 peppers; 1 red onion; 2 tbsp oil', 'Chop veg, toss in oil on a tray with sausages. Oven 200C for 35 min. One tray to wash.'],
+    ['Tomato soup and cheese toasties', '🥪', ['quick', 'veggie', 'easy'], '2 tins tomato soup; 8 slices bread; 150 g cheddar; 30 g butter', 'Heat soup. Butter bread, fill with cheese, fry 3 min each side.'],
+    ['Salmon, rice and broccoli', '🐟', ['quick'], '4 salmon fillets; 250 g rice; 1 broccoli; 2 lemon', 'Oven salmon 200C 15 min. Cook rice. Steam broccoli 5 min. Squeeze lemon over.'],
+    ['Chickpea curry', '🍛', ['veggie', 'batch', 'cheap'], '2 tins chickpeas; 1 tin coconut milk; 1 jar curry sauce; 250 g rice; 100 g spinach', 'Simmer chickpeas, coconut milk and sauce 15 min. Stir in spinach. Serve with rice. Makes leftovers.'],
+    ['Spaghetti bolognese', '🍝', ['batch'], '500 g beef mince; 1 jar pasta sauce; 1 onion; 400 g spaghetti; 50 g parmesan', 'Fry onion and mince 10 min, add sauce, simmer 15 min. Cook spaghetti. Freeze half the sauce.'],
+    ['Breakfast for dinner', '🥞', ['quick', 'easy', 'veggie'], '6 eggs; 8 slices bread; 4 tomato; 30 g butter', 'Scrambled eggs, toast, grilled tomatoes. 10 minutes, no thinking.'],
+    ['Chicken noodle stir fry', '🥢', ['quick'], '400 g chicken breast; 300 g noodles; 1 bag stir fry veg; 1 jar stir fry sauce', 'Fry chicken 6 min, add veg 3 min, noodles and sauce 2 min.'],
+    ['Homemade pizza wraps', '🍕', ['quick', 'veggie', 'easy'], '4 tortillas; 1 jar pizza sauce; 200 g mozzarella; 100 g mushroom', 'Spread sauce on wraps, add cheese and toppings. Oven 200C 8 min.'],
+    ['Lentil soup', '🥣', ['veggie', 'batch', 'cheap'], '250 g red lentils; 1 onion; 2 carrot; 1 l vegetable stock; 1 tin chopped tomatoes', 'Chop veg, add everything to a pot, simmer 25 min. Blend if you like. Freezes well.'],
+    ['Jacket sweet potato with tuna', '🍠', ['easy', 'cheap'], '4 sweet potato; 2 tins tuna; 3 tbsp mayo; 1 tin sweetcorn', 'Microwave sweet potatoes 8 to 10 min. Mix tuna, mayo and corn. Fill.'],
+    ['Chicken caesar salad', '🥗', ['quick'], '1 pack cooked chicken; 1 lettuce; 1 bag croutons; 1 jar caesar dressing; 50 g parmesan', 'Tear lettuce, add chicken, croutons, dressing and cheese. No cooking.'],
+    ['Halloumi and couscous bowls', '🧀', ['quick', 'veggie'], '250 g halloumi; 200 g couscous; 1 cucumber; 2 tomato; 1 lemon', 'Pour boiling water over couscous, cover 5 min. Fry halloumi slices 2 min each side. Chop veg.'],
+    ['Beef chilli', '🌶️', ['batch'], '500 g beef mince; 1 tin kidney beans; 1 tin chopped tomatoes; 1 onion; 1 pack chilli seasoning; 250 g rice', 'Brown onion and mince, add beans, tomatoes, seasoning. Simmer 20 min. Freeze half.'],
+    ['Leftovers night', '♻️', ['easy'], '', 'Eat what is in the fridge. It counts as planning.', true],
+    ['Takeaway or eat out', '🥡', ['easy'], '', 'Planned rest night. Not a failure.', true],
+    ['Frozen pizza and salad', '🍕', ['easy', 'quick'], '2 frozen pizza; 1 bag salad', 'Oven as the box says. Open the salad bag. Done.'],
+    ['Pasta bake', '🧀', ['batch', 'veggie'], '400 g pasta; 1 jar pasta bake sauce; 200 g cheddar; 1 broccoli', 'Boil pasta and broccoli 8 min, mix with sauce, top with cheese, oven 200C 20 min.'],
+    ['Teriyaki chicken rice bowls', '🍚', ['quick'], '500 g chicken thighs; 1 jar teriyaki sauce; 250 g rice; 1 cucumber; 1 avocado', 'Fry chicken 8 min, add sauce 2 min. Cook rice. Slice cucumber and avocado on top.'],
+    ['Quesadillas', '🫓', ['quick', 'veggie', 'cheap'], '8 tortillas; 200 g cheddar; 1 tin black beans; 1 jar salsa', 'Fill tortillas with cheese and beans, fry 2 min each side. Dip in salsa.'],
+  ];
+  function starterMeals(makeId) {
+    return STARTERS.map(([name, emoji, tags, ings, steps, special]) => ({ id: makeId(), name, emoji, tags, ingredients: ings ? L(ings) : [], steps, fav: false, special: !!special }));
+  }
+  const api = { toISO, parseISO, addDays, AISLES, guessAisle, parseIngredient, ingText, fmtQty, keyOf, buildGrocery, fillWeek, weekDays, tidyPlan, starterMeals, STARTERS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SimmerLogic = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* Simmer: UI. Plan dinners in a minute; the grocery list builds itself. */
+(function () {
+  'use strict';
+  const K = window.Kit, L = window.SimmerLogic, esc = K.esc;
+  const ICON = {
+    plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+    groceries: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>',
+    meals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16a8 8 0 0 1-16 0zM12 3v4M8 5v2M16 5v2"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+  };
+  const TAGS = [['quick', 'Quick'], ['easy', 'Low effort'], ['veggie', 'Veggie'], ['batch', 'Makes leftovers'], ['cheap', 'Budget'], ['kids', 'Kids like it']];
+  const EMOJI = ['🍝', '🌯', '🍳', '🥔', '🌮', '🌭', '🥪', '🐟', '🍛', '🥞', '🥢', '🍕', '🥣', '🥗', '🧀', '🌶️', '🍚', '🍔', '🍗', '🥘', '🍜', '🫓'];
+  const S = () => K.state, T = () => K.today();
+  const meal = id => S().meals.find(m => m.id === id);
+  const weekStart = () => K.addDays(K.startOfWeek(T(), S().monday !== false), 7 * (S().weekOffset || 0));
+  let mealFilter = 'all', mealSearch = '';
+
+  // ---------- data ----------
+  function blank() { return { meals: L.starterMeals(K.uid), plan: {}, extras: [], pantry: ['salt', 'pepper', 'oil'], checked: {}, monday: true, range: 'week', view: 'plan' }; }
+  function example() {
+    const s = blank(); const ws = K.startOfWeek(K.today(), true); const by = n => s.meals.find(m => m.name === n).id;
+    ['Chicken fajita wraps', 'Pasta with pesto and peas', 'Leftovers night', 'Salmon, rice and broccoli', 'Takeaway or eat out', 'Chickpea curry', 'Spaghetti bolognese'].forEach((n, i) => { s.plan[K.addDays(ws, i)] = by(n); });
+    ['Pasta with pesto and peas', 'Egg fried rice', 'Tacos night', 'Breakfast for dinner'].forEach(n => { s.meals.find(m => m.name === n).fav = true; });
+    s.extras = [{ id: 'e1', name: 'Coffee' }, { id: 'e2', name: 'Bananas' }, { id: 'e3', name: 'Dish soap' }];
+    return s;
+  }
+  function onLoad() { K.state = L.tidyPlan(K.state, T()); K.save(); }
+  const groceryRange = () => { const ws = weekStart(); if (S().range === 'next7') return [T(), K.addDays(T(), 6)]; const from = ws > T() ? ws : T(); return [from, K.addDays(ws, 6)]; };
+
+  // ---------- views ----------
+  const mealChip = m => m ? `<span style="font-size:22px">${m.emoji}</span><span class="name">${esc(m.name)}</span>` : '<span class="muted">+ Plan dinner</span>';
+  function viewPlan() {
+    const s = S(), t = T(); const tonight = meal(s.plan[t]); const ws = weekStart(); const days = L.weekDays(ws);
+    const empty = days.filter(d => !s.plan[d] && d >= t).length;
+    const g = L.buildGrocery(s, ...groceryRange());
+    return `<div class="card focus" style="padding:22px 18px">
+        <div class="kicker">Tonight</div>
+        ${tonight ? `<div class="emoji">${tonight.emoji}</div><div class="title">${esc(tonight.name)}</div>
+          <div class="btns" style="margin-top:10px">${tonight.special ? '' : `<button class="btn" type="button" data-act="cook" data-id="${tonight.id}">Cook it</button>`}<button class="btn secondary" type="button" data-act="choose-day" data-day="${t}" ${tonight.special ? 'style="grid-column:1/-1"' : ''}>Change</button></div>`
+        : `<div class="emoji">🤔</div><div class="title">Nothing planned</div><p class="muted small" style="margin:0 0 12px">No stress. Let Simmer pick something easy, or choose yourself.</p>
+          <div class="btns"><button class="btn" type="button" data-act="pick-for-me">Pick for me</button><button class="btn secondary" type="button" data-act="choose-day" data-day="${t}">Choose</button></div>`}
+      </div>
+      <div class="card stack">
+        <div class="row between"><button class="kebab" type="button" data-act="week" data-d="-1" aria-label="Previous week">‹</button><h2 style="text-align:center">${(s.weekOffset || 0) === 0 ? 'This week' : (s.weekOffset === 1 ? 'Next week' : esc(K.niceDate(ws)) + ' week')}</h2><button class="kebab" type="button" data-act="week" data-d="1" aria-label="Next week">›</button></div>
+        <div class="list">${days.map(d => { const m = meal(s.plan[d]); const past = d < t; return `<div class="item" style="${past ? 'opacity:.55' : ''}"><div style="width:46px;flex:none"><div style="font-weight:700">${esc(K.weekday(d))}</div><div class="tiny muted">${K.parseISO(d).getDate()}</div></div>
+          <button type="button" class="grow row" data-act="choose-day" data-day="${d}" style="background:none;border:0;text-align:left;padding:6px 0;min-height:44px;gap:8px;${d === t ? 'font-weight:700' : ''}">${mealChip(m)}</button></div>`; }).join('')}</div>
+        <div class="btns"><button class="btn secondary" type="button" data-act="fill" ${empty ? '' : 'disabled'}>Fill empty days</button><button class="btn ghost" type="button" data-act="clear-week">Clear week</button></div>
+      </div>
+      <button class="card row between" type="button" data-nav="groceries" style="width:100%;text-align:left"><span><b>Grocery list</b><br><span class="small muted">${K.plural(g.count, 'item')}, built from your plan</span></span><span class="pill">Open ›</span></button>`;
+  }
+  function viewGroceries() {
+    const s = S(); const [from, to] = groceryRange(); const g = L.buildGrocery(s, from, to);
+    const ticked = g.groups.reduce((a, x) => a + x.items.filter(i => s.checked[i.key]).length, 0);
+    return `<div class="card stack">
+        <div class="row between"><h2>Grocery list</h2><span class="small muted">${ticked}/${g.count}</span></div>
+        <div class="seg" role="group"><button type="button" data-act="range" data-r="week" aria-pressed="${s.range !== 'next7'}">Rest of this week</button><button type="button" data-act="range" data-r="next7" aria-pressed="${s.range === 'next7'}">Next 7 days</button></div>
+        <form class="addrow" data-add-extra><input type="text" maxlength="60" placeholder="Add something else…" aria-label="Add an item"><button class="btn" type="submit">Add</button></form>
+        ${g.count ? g.groups.map(gr => `<div><div class="small muted" style="font-weight:700;margin-top:6px">${esc(gr.aisle)}</div><div class="list">${gr.items.map(i => `<div class="item">
+            <button class="check ${s.checked[i.key] ? 'on' : ''}" type="button" data-act="tick" data-k="${esc(i.key)}" aria-label="${s.checked[i.key] ? 'Untick' : 'Tick'} ${esc(i.name)}">${s.checked[i.key] ? '✓' : ''}</button>
+            <div class="grow"><div class="name ${s.checked[i.key] ? 'done-name' : ''}">${esc(L.ingText(i))}</div>${i.meals.length ? `<div class="tiny muted">for ${esc(i.meals.join(', '))}</div>` : ''}</div>
+            ${i.extra ? `<button class="kebab" type="button" data-act="del-extra" data-id="${i.id}" aria-label="Remove ${esc(i.name)}">✕</button>` : `<button class="kebab" type="button" data-act="have" data-n="${esc(i.name)}" aria-label="I always have ${esc(i.name)}" title="I always have this">🏠</button>`}</div>`).join('')}</div></div>`).join('')
+        : '<div class="empty">Nothing yet. Plan a few dinners and your list appears here.</div>'}
+        ${g.count ? `<div class="btns"><button class="btn secondary" type="button" data-act="copy-list">Copy list</button><button class="btn ghost" type="button" data-act="clear-ticked" ${ticked ? '' : 'disabled'}>Clear ticks</button></div>` : ''}
+      </div>
+      <p class="tiny muted" style="text-align:center">🏠 = "I always have this". It won't be added to lists again (change it in More).</p>`;
+  }
+  function viewMeals() {
+    const s = S(); const q = mealSearch.toLowerCase();
+    const list = s.meals.filter(m => (mealFilter === 'all' || (mealFilter === 'fav' ? m.fav : (m.tags || []).includes(mealFilter))) && (!q || m.name.toLowerCase().includes(q))).sort((a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name));
+    return `<div class="card stack">
+        <div class="row between"><h2>Meals</h2><span class="small muted">${s.meals.length}</span></div>
+        <input type="search" placeholder="Search meals…" value="${esc(mealSearch)}" data-change="meal-search" aria-label="Search meals">
+        <div class="tabs" role="group">${[['all', 'All'], ['fav', '★ Favourites']].concat(TAGS.slice(0, 4)).map(([v, l]) => `<button type="button" data-act="mfilter" data-f="${v}" aria-pressed="${mealFilter === v}">${esc(l)}</button>`).join('')}</div>
+        <div class="list" id="meal-list">${list.map(m => `<div class="item" data-name="${esc(m.name.toLowerCase())}"><span style="font-size:26px">${m.emoji}</span><button type="button" class="grow" data-act="meal" data-id="${m.id}" style="background:none;border:0;text-align:left;padding:4px 0;min-height:44px"><div class="name">${esc(m.name)}</div><div class="tiny muted">${(m.tags || []).map(t => esc((TAGS.find(x => x[0] === t) || [t, t])[1])).join(' · ')}${m.ingredients.length ? ' · ' + K.plural(m.ingredients.length, 'ingredient') : ''}</div></button>
+          <button class="kebab" type="button" data-act="fav" data-id="${m.id}" aria-label="${m.fav ? 'Remove from favourites' : 'Add to favourites'}" style="color:${m.fav ? 'var(--amber)' : 'var(--muted)'};font-size:20px">${m.fav ? '★' : '☆'}</button></div>`).join('') || '<div class="empty">No meals match.</div>'}</div>
+        <button class="btn" type="button" data-act="add-meal">Add your own meal</button>
+      </div>
+      <p class="tiny muted" style="text-align:center">Tip: star 7 to 10 meals you actually like. "Fill empty days" picks favourites more often.</p>`;
+  }
+  function viewSettings() {
+    const s = S();
+    return `<div class="card stack"><h3>Things you always have</h3>
+        <p class="small muted" style="margin:0">These never go on the grocery list. One per line.</p>
+        <textarea data-change="pantry" aria-label="Pantry staples">${esc((s.pantry || []).join('\n'))}</textarea>
+        <label class="field">Week starts on<select data-change="monday"><option value="1" ${s.monday !== false ? 'selected' : ''}>Monday</option><option value="0" ${s.monday === false ? 'selected' : ''}>Sunday</option></select></label>
+        <button class="btn ghost" type="button" data-act="tips">ADHD meal planning tips</button></div>
+      ${K.settingsCard()}`;
+  }
+
+  // ---------- sheets ----------
+  function chooseFor(day) {
+    const s = S(); const cur = s.plan[day];
+    const sorted = s.meals.slice().sort((a, b) => (b.special - a.special) || (b.fav - a.fav) || a.name.localeCompare(b.name));
+    K.sheet(`<h2>${esc(K.niceDate(day))}: what's for dinner?</h2>
+      <input type="search" placeholder="Search…" id="choose-q" style="margin-top:12px" aria-label="Search meals">
+      <div class="list" id="choose-list" style="margin-top:6px">${sorted.map(m => `<button type="button" class="item" data-act="choose" data-id="${m.id}" data-day="${day}" data-name="${esc(m.name.toLowerCase())}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;${m.id === cur ? 'font-weight:700' : ''}"><span style="font-size:24px">${m.emoji}</span><span class="grow name">${esc(m.name)}</span>${m.fav ? '<span style="color:var(--amber)">★</span>' : ''}${m.id === cur ? '<span class="pill">✓</span>' : ''}</button>`).join('')}</div>
+      <div class="btns" style="margin-top:12px">${cur ? `<button class="btn ghost" type="button" data-act="unplan" data-day="${day}">Clear this day</button>` : '<span></span>'}<button class="btn secondary" type="button" data-x>Close</button></div>`, sh => {
+      K.$('#choose-q', sh).addEventListener('input', e => { const v = e.target.value.toLowerCase(); K.$$('#choose-list [data-name]', sh).forEach(b => { b.style.display = b.dataset.name.includes(v) ? '' : 'none'; }); });
+    });
+  }
+  function cook(id) {
+    const m = meal(id); if (!m) return;
+    K.sheet(`<h2>${m.emoji} ${esc(m.name)}</h2>
+      ${m.ingredients.length ? `<h3 style="margin-top:14px">You need</h3><div class="list">${m.ingredients.map((i, n) => `<label class="checkrow item" style="padding:10px 0"><input type="checkbox"> ${esc(L.ingText(i))}</label>`).join('')}</div>` : ''}
+      ${m.steps ? `<h3 style="margin-top:14px">How</h3><p style="margin:6px 0 0;white-space:pre-line">${esc(m.steps)}</p>` : ''}
+      <button class="btn" type="button" data-x style="margin-top:16px">Done</button>`);
+  }
+  function mealSheet(id) {
+    const m = meal(id); if (!m) return;
+    K.sheet(`<div class="row between"><h2>${m.emoji} ${esc(m.name)}</h2><button class="kebab" type="button" data-act="fav" data-id="${m.id}" data-keep="1" aria-label="Favourite" style="color:${m.fav ? 'var(--amber)' : 'var(--muted)'};font-size:22px">${m.fav ? '★' : '☆'}</button></div>
+      ${m.ingredients.length ? `<div class="small" style="margin-top:10px">${m.ingredients.map(i => esc(L.ingText(i))).join(' · ')}</div>` : ''}
+      ${m.steps ? `<p class="small muted" style="white-space:pre-line">${esc(m.steps)}</p>` : ''}
+      <label class="field" style="margin-top:10px">Plan it for<select id="plan-day">${Array.from({ length: 14 }, (_, i) => K.addDays(T(), i)).map(d => `<option value="${d}">${esc(K.niceDate(d))}${S().plan[d] ? ' (replaces ' + esc((meal(S().plan[d]) || { name: '' }).name) + ')' : ''}</option>`).join('')}</select></label>
+      <div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="plan-meal" data-id="${m.id}">Plan it</button><button class="btn secondary" type="button" data-act="edit-meal" data-id="${m.id}">Edit</button></div>
+      <button class="btn ghost" type="button" data-x style="margin-top:8px">Close</button>`);
+  }
+  async function editMeal(m) {
+    const isNew = !m; m = m || { name: '', emoji: '🍽️', tags: [], ingredients: [], steps: '', fav: true };
+    const r = await K.form({ title: isNew ? 'Add a meal' : 'Edit meal', ok: isNew ? 'Add meal' : 'Save', del: !isNew, fields: [
+      { id: 'name', label: 'Meal', value: m.name, required: true, placeholder: 'e.g. Mum\'s chicken soup' },
+      { id: 'emoji', label: 'Picture', type: 'emoji', value: m.emoji, options: EMOJI.includes(m.emoji) ? EMOJI : [m.emoji].concat(EMOJI) },
+      { id: 'tags', label: 'Tags', type: 'chips', value: (m.tags || []).slice(), options: TAGS },
+      { id: 'ings', label: 'Ingredients', type: 'textarea', hint: 'One per line, like "400 g pasta" or "2 onions"', value: m.ingredients.map(L.ingText).join('\n'), placeholder: '400 g pasta\n2 onions\n1 jar pasta sauce' },
+      { id: 'steps', label: 'Quick steps', type: 'textarea', hint: 'Optional', value: m.steps || '' },
+      { id: 'fav', label: 'Favourite', type: 'check', value: !!m.fav }] });
+    if (!r) return;
+    if (r.__delete) { if (await K.confirm('Delete ' + m.name + '?', 'It will be removed from any planned days too.', 'Delete', true)) K.update(s => { s.meals = s.meals.filter(x => x.id !== m.id); Object.keys(s.plan).forEach(d => { if (s.plan[d] === m.id) delete s.plan[d]; }); }); return; }
+    const patch = { name: r.name, emoji: r.emoji || '🍽️', tags: r.tags || [], ingredients: String(r.ings || '').split('\n').map(L.parseIngredient).filter(Boolean), steps: r.steps, fav: !!r.fav };
+    if (isNew) { if (K.demoGate(S().meals.length - L.STARTERS.length, 5, 'of your own meals')) return; K.update(s => { s.meals.push(Object.assign({ id: K.uid() }, patch)); }); K.toast('Meal added.'); }
+    else K.update(s => { Object.assign(s.meals.find(x => x.id === m.id), patch); });
+  }
+  function listText() {
+    const g = L.buildGrocery(S(), ...groceryRange());
+    return 'Grocery list\n' + g.groups.map(gr => '\n' + gr.aisle.toUpperCase() + '\n' + gr.items.filter(i => !S().checked[i.key]).map(i => '☐ ' + L.ingText(i)).join('\n')).join('\n');
+  }
+
+  const actions = {
+    'choose-day'(d) { chooseFor(d.day); },
+    choose(d) { K.closeSheet(true); K.update(s => { s.plan[d.day] = d.id; }); },
+    unplan(d) { K.closeSheet(true); K.update(s => { delete s.plan[d.day]; }); },
+    cook(d) { cook(d.id); },
+    'pick-for-me'() {
+      const pool = S().meals.filter(m => !m.special && (m.fav || (m.tags || []).includes('quick') || (m.tags || []).includes('easy')));
+      const m = pool[Math.floor(Math.random() * pool.length)] || S().meals[0]; if (!m) return;
+      K.update(s => { s.plan[T()] = m.id; }); K.toast(m.emoji + ' ' + m.name + '. Tap Change if it doesn\'t feel right.');
+    },
+    week(d) { K.update(s => { s.weekOffset = Math.max(-1, Math.min(4, (s.weekOffset || 0) + Number(d.d))); }); },
+    fill() { const days = L.weekDays(weekStart()).filter(x => x >= T()); const r = L.fillWeek(S(), days); K.update(s => { s.plan = r.plan; }); K.toast(K.plural(r.filled, 'day') + ' filled. Tap any day to swap.'); },
+    async 'clear-week'() { if (await K.confirm('Clear this week?', 'All planned dinners for this week will be removed.', 'Clear week', true)) K.update(s => { L.weekDays(weekStart()).forEach(x => { delete s.plan[x]; }); }); },
+    range(d) { K.update(s => { s.range = d.r; }); },
+    tick(d) { K.update(s => { if (s.checked[d.k]) delete s.checked[d.k]; else s.checked[d.k] = 1; }); },
+    'clear-ticked'() { K.update(s => { s.checked = {}; }); },
+    'del-extra'(d) { K.update(s => { s.extras = s.extras.filter(x => x.id !== d.id); }); },
+    have(d) { K.update(s => { s.pantry = (s.pantry || []).concat([d.n]); }); K.toast(`OK, you always have ${d.n}. Undo in More.`); },
+    async 'copy-list'() {
+      const text = listText();
+      try { await navigator.clipboard.writeText(text); K.toast('List copied. Paste it into a message or notes.'); }
+      catch (e) { K.download('grocery-list.txt', text, 'text/plain'); K.toast('List saved as a file.'); }
+    },
+    mfilter(d) { mealFilter = d.f; K.render(); },
+    meal(d) { mealSheet(d.id); },
+    fav(d) { K.update(s => { const m = s.meals.find(x => x.id === d.id); m.fav = !m.fav; }); if (d.keep) mealSheet(d.id); },
+    'plan-meal'(d) { const day = K.$('#plan-day').value; K.closeSheet(true); K.update(s => { s.plan[day] = d.id; }); K.toast('Planned for ' + K.niceDate(day) + '.'); },
+    'edit-meal'(d) { editMeal(meal(d.id)); },
+    'add-meal'() { editMeal(null); },
+    tips() {
+      K.sheet(`<h2>ADHD meal planning tips</h2><div class="howto small" style="margin-top:10px">
+        <p><b>Plan dinners only.</b> Breakfast and lunch can be the same few things every day. That's allowed.</p>
+        <p><b>Use "Fill empty days".</b> Deciding is the hard part. Let Simmer pick, then swap what you don't fancy.</p>
+        <p><b>Plan a rest night.</b> Leftovers or takeaway on a busy day is planning, not failing.</p>
+        <p><b>Batch on good days.</b> Meals tagged "Makes leftovers" cover a second night.</p>
+        <p><b>Shop from the list, by aisle.</b> Fewer laps of the shop, fewer impulse buys.</p>
+        <p><b>Can't decide tonight?</b> "Pick for me" chooses an easy favourite.</p></div>
+        <button class="btn" type="button" data-x>Got it</button>`);
+    },
+  };
+  // Live search: hide rows that don't match while typing (full re-render happens on change).
+  document.addEventListener('input', e => {
+    if (!e.target.matches || !e.target.matches('[data-change="meal-search"]')) return;
+    mealSearch = e.target.value; const v = mealSearch.toLowerCase();
+    K.$$('#meal-list [data-name]').forEach(r => { r.style.display = r.dataset.name.includes(v) ? '' : 'none'; });
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('[data-add-extra]'); if (!f) return; e.preventDefault();
+    const inp = f.querySelector('input'); const name = inp.value.trim(); if (!name) return;
+    K.update(s => { s.extras.push({ id: K.uid(), name }); });
+    const again = K.$('[data-add-extra] input'); if (again) again.focus();
+  });
+
+  K.start({
+    id: 'simmer', name: 'Simmer', version: 1,
+    welcome: { emoji: '🍲', title: 'Dinner, decided', text: 'Simmer is a meal planner for ADHD brains. Plan the week in a minute, and the grocery list builds itself, sorted by aisle.', points: ['24 simple starter meals, or add your own.', '"Fill empty days" decides for you. Swap anything.', 'Grocery list adds up quantities and skips what you always have.'], start: 'Start planning' },
+    demoNote: 'add up to 5 of your own meals · full app has no limits',
+    blank, example, onLoad,
+    views: { plan: { label: 'Plan', icon: ICON.plan, render: viewPlan }, groceries: { label: 'Groceries', icon: ICON.groceries, render: viewGroceries }, meals: { label: 'Meals', icon: ICON.meals, render: viewMeals }, settings: { label: 'More', icon: ICON.settings, render: viewSettings } },
+    actions,
+    changes: {
+      pantry: el => K.update(s => { s.pantry = el.value.split('\n').map(x => x.trim()).filter(Boolean); }),
+      monday: el => K.update(s => { s.monday = el.value === '1'; }),
+      'meal-search': el => { mealSearch = el.value; K.render(); const i = K.$('[data-change="meal-search"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
+    },
+    csv: s => [['Day', 'Meal']].concat(Object.keys(s.plan).sort().map(d => [d, (s.meals.find(m => m.id === s.plan[d]) || {}).name || ''])),
+  });
+})();
+</script>
+</body>
+</html>
